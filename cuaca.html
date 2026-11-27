@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="dark">
+<title>Langit Kita — Cuaca &amp; Posisi Benda Langit</title>
+<style>
+:root{--m:#8d9bbd;--b:#ffffff17;color-scheme:dark}
+*{box-sizing:border-box;margin:0}
+body{background:radial-gradient(900px 500px at 12% -5%,#16235a,transparent 60%),radial-gradient(700px 500px at 100% 8%,#2b1654,transparent 55%),#070b17;color:#eef2ff;font:15px ui-rounded,"Segoe UI",system-ui,sans-serif;min-height:100vh;padding:14px}
+button{font:inherit;cursor:pointer}
+#app{display:none;max-width:980px;margin:auto}
+.hero{position:relative;border-radius:28px;overflow:hidden;border:1px solid var(--b);box-shadow:0 30px 70px #0009}
+.hero svg{display:block;width:100%;height:clamp(300px,50vw,440px)}
+.ov{position:absolute;inset:0;padding:22px 24px;display:flex;flex-direction:column;justify-content:space-between;background:linear-gradient(#0007,#0000 45%,#0006);text-shadow:0 2px 12px #0009}
+.ov b{font-size:22px}.ov small{display:block;opacity:.8;font-size:13px;margin-top:2px}
+#temp{font-size:clamp(76px,16vw,128px);font-weight:200;line-height:1}
+#temp span{font-size:.35em;vertical-align:top;margin-left:4px}
+#cond{font-size:24px;font-weight:600}
+.chips{display:flex;gap:8px;margin-top:8px;flex-wrap:wrap}
+.chips span{background:#0006;border:1px solid #ffffff2a;border-radius:99px;padding:4px 12px;font-size:13px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(270px,1fr));gap:14px;margin-top:14px}
+.k{background:#ffffff0d;border:1px solid var(--b);border-radius:22px;padding:18px;backdrop-filter:blur(8px)}
+.k h3{font-size:13px;font-weight:600;color:var(--m);letter-spacing:.04em}
+.v{font-size:36px;font-weight:700;margin:6px 0 2px}.v small{font-size:15px;font-weight:500;color:var(--m);margin-left:6px}
+.s{color:var(--m);font-size:14px}
+.fx{display:flex;align-items:center;gap:16px;margin:6px 0 10px}
+.r{display:flex;justify-content:space-between;gap:10px;padding:8px 0;border-top:1px solid var(--b);font-size:14px}.r span{color:var(--m)}
+.ub{position:relative;height:10px;border-radius:9px;margin:16px 0 4px;background:linear-gradient(90deg,#4ade80,#facc15 35%,#fb923c 60%,#f87171 80%,#c084fc)}
+.ub i{position:absolute;top:-4px;width:6px;height:18px;margin-left:-3px;border-radius:4px;background:#fff;box-shadow:0 0 0 2px #070b17}
+.wide{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:20px;align-items:center;justify-content:center}
+.wide>div{flex:1 1 260px}
+#shr{display:block;margin:18px auto 6px;padding:14px 30px;border:0;border-radius:99px;background:linear-gradient(135deg,#6ee7ff,#8b7bff);color:#06102a;font-weight:700;font-size:16px}
+#ft{text-align:center;color:var(--m);font-size:12px;padding:8px 0 20px}
+#gate{position:fixed;inset:0;z-index:9;background:#050814f2;display:flex;align-items:center;justify-content:center;padding:24px;text-align:center}
+.gb{max-width:420px}.gb h1{font-size:28px;margin:22px 0 8px}.gb p{margin:8px 0;line-height:1.5}
+.rd{width:84px;height:84px;margin:auto;border-radius:50%;border:2px solid #6ee7ff;animation:pl 1.8s infinite}
+.bar{height:8px;border-radius:9px;background:#ffffff1a;margin:16px 0 8px;overflow:hidden}.bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#fb923c,#4ade80);transition:width .4s}
+#retry{margin:10px 0;padding:10px 24px;border-radius:99px;border:1px solid #6ee7ff;background:0;color:#6ee7ff}
+#toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:#1b2547;border:1px solid var(--b);padding:10px 18px;border-radius:99px;opacity:0;transition:opacity .3s;pointer-events:none;z-index:10}
+@keyframes rn{to{transform:translateY(340px)}}@keyframes sn{to{transform:translate(24px,340px)}}@keyframes dr{50%{transform:translateX(26px)}}@keyframes tw{50%{opacity:.2}}@keyframes fl{0%,88%,100%{opacity:0}90%,96%{opacity:1}}@keyframes pl{to{box-shadow:0 0 0 60px #6ee7ff00}}
+.rn{animation:rn .9s linear infinite}.sn{animation:sn 6s linear infinite}.dr{animation:dr 14s ease-in-out infinite}.tw{animation:tw 3s ease-in-out infinite}.fl{animation:fl 5s infinite}
+@media(prefers-reduced-motion:reduce){.rn,.sn,.dr,.tw,.fl,.rd{animation:none}}
+</style></head><body>
+
+<div id="gate"><div class="gb"><div class="rd"></div><h1>Aktifkan GPS dulu</h1>
+<p id="gm">Meminta izin lokasi…</p><div class="bar"><i id="gbar"></i></div><div class="s" id="ga"></div>
+<button id="retry">Coba lagi</button>
+<p class="s">Situs ini hanya terbuka bila akurasi GPS ±15 meter atau lebih baik. Gunakan ponsel dengan Lokasi mode “Akurasi tinggi” dan berdiri di tempat terbuka.</p></div></div>
+
+<main id="app">
+<section class="hero"><div id="scene"></div>
+<div class="ov"><div><b id="loc">Mencari lokasi…</b><small id="coord"></small></div>
+<div><div id="temp">--</div><div id="cond"></div><div class="chips"><span id="feel"></span><span id="hum"></span></div></div></div></section>
+<section class="grid">
+<div class="k" id="c1"></div><div class="k" id="c2"></div><div class="k" id="c3"></div>
+<div class="k" id="c4"></div><div class="k" id="c5"></div>
+<div class="k wide" id="c6"></div>
+</section>
+<button id="shr">Bagikan sebagai JPG</button>
+<div id="ft"></div>
+</main>
+<div id="toast"></div>
+
+<script>
+const RAD=Math.PI/180,DAY=864e5,S={ok:false},$=i=>document.getElementById(i);
+const N8=['Utara','Timur Laut','Timur','Tenggara','Selatan','Barat Daya','Barat','Barat Laut'];
+const nm=x=>N8[Math.round(x/45)%8],dg=x=>Math.round(x)%360;
+let D=null,LS='',wid=null;
+
+/* ===== Astronomi (dihitung di perangkat) ===== */
+const toD=t=>t/DAY-.5+2440588-2451545,E=RAD*23.4397;
+const sM=d=>RAD*(357.5291+.98560028*d);
+const eL=M=>M+RAD*(1.9148*Math.sin(M)+.02*Math.sin(2*M)+.0003*Math.sin(3*M))+RAD*102.9372+Math.PI;
+const rA=(l,b)=>Math.atan2(Math.sin(l)*Math.cos(E)-Math.tan(b)*Math.sin(E),Math.cos(l));
+const dc=(l,b)=>Math.asin(Math.sin(b)*Math.cos(E)+Math.cos(b)*Math.sin(E)*Math.sin(l));
+function hor(t,ra,de){const H=RAD*(280.16+360.9856235*toD(t)+S.lng)-ra,p=RAD*S.lat;
+return{az:((Math.atan2(Math.sin(H),Math.cos(H)*Math.sin(p)-Math.tan(de)*Math.cos(p))/RAD+180)%360+360)%360,
+alt:Math.asin(Math.sin(p)*Math.sin(de)+Math.cos(p)*Math.cos(de)*Math.cos(H))/RAD}}
+const sunLon=t=>eL(sM(toD(t)));
+const moonLon=t=>{const d=toD(t);return RAD*(218.316+13.176396*d+6.289*Math.sin(RAD*(134.963+13.064993*d)))};
+const sunPos=t=>{const l=sunLon(t);return hor(t,rA(l,0),dc(l,0))};
+const moonPos=t=>{const d=toD(t),l=moonLon(t),b=RAD*5.128*Math.sin(RAD*(93.272+13.22935*d));return hor(t,rA(l,b),dc(l,b))};
+function phase(t){const el=moonLon(t)-sunLon(t),a=((el/RAD)%360+360)%360;
+return{f:(1-Math.cos(el))/2,w:Math.sin(el)>0,n:['Bulan Baru','Sabit Awal','Perempat Awal','Cembung Awal','Purnama','Cembung Akhir','Perempat Akhir','Sabit Akhir'][Math.floor(((a+22.5)%360)/45)]}}
+function rs(fn,h0){const t0=new Date().setHours(0,0,0,0);let rise=0,set=0,pv=fn(t0).alt-h0;
+for(let m=10;m<=1440;m+=10){const t=t0+m*6e4,v=fn(t).alt-h0,z=t-6e5*v/(v-pv);if(pv<0&&v>=0&&!rise)rise=z;if(pv>=0&&v<0&&!set)set=z;pv=v}return{rise,set}}
+const hm=t=>t?new Date(t).toLocaleTimeString('id-ID',{hour:'2-digit',minute:'2-digit',hour12:false}).replace('.',':'):'—';
+
+/* ===== Cuaca ===== */
+function wx(c){let t='Mendung';[[0,'Cerah'],[1,'Cerah Berawan'],[2,'Berawan Sebagian'],[3,'Mendung'],[45,'Berkabut'],[51,'Gerimis'],[56,'Gerimis Beku'],[61,'Hujan'],[65,'Hujan Lebat'],[66,'Hujan Beku'],[71,'Salju'],[77,'Butiran Salju'],[80,'Hujan Lokal'],[82,'Hujan Sangat Deras'],[85,'Salju Lokal'],[95,'Badai Petir'],[96,'Badai Petir & Es']].forEach(([k,v])=>{if(c>=k)t=v});
+return{t,cl:c==0?0:c==1?1:c==2?2:3,rain:(c>=51&&c<=67)||(c>=80&&c<=82)||c>=95,snow:(c>=71&&c<=77)||c==85||c==86,fog:c==45||c==48,th:c>=95}}
+
+/* ===== Ilustrasi ===== */
+function moonP(cx,cy,r,f,w){const rx=(r*Math.abs(1-2*f)).toFixed(1),sw=w?(f>.5?1:0):(f>.5?0:1);
+return`<circle cx="${cx}" cy="${cy}" r="${r}" fill="#2a3558"/><path d="M${cx} ${cy-r}A${r} ${r} 0 0 ${w?1:0} ${cx} ${cy+r}A${rx} ${r} 0 0 ${sw} ${cx} ${cy-r}Z" fill="#f4efd6"/>`}
+function scene(code,day,sp,mp,ph,st){
+const k=wx(code),oc=k.cl>=3||k.rain||k.fog;let r=7;const rnd=()=>(r=r*16807%2147483647)/2147483647,py=()=>st?rnd()*320:-rnd()*330;
+const c=day?(oc?['#46576a','#8d9cab']:['#1566b0','#82c9f2']):(oc?['#10141d','#2b3345']:['#050a22','#1c2c62']);
+const bx=a=>Math.round(Math.max(110,Math.min(490,300+(a-180)*2.2))),by=h=>Math.round(250-Math.max(0,h)/90*190);
+let s=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 320" width="600" height="320" preserveAspectRatio="xMidYMid slice"><defs><linearGradient id="sk" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${c[0]}"/><stop offset="1" stop-color="${c[1]}"/></linearGradient><radialGradient id="gl"><stop offset="0" stop-color="#fff0b0"/><stop offset="1" stop-color="#ffb02e" stop-opacity="0"/></radialGradient></defs><rect width="600" height="320" fill="url(#sk)"/>`;
+if(!day&&!oc)for(let i=0;i<46;i++)s+=`<circle class="${i%3?'':'tw'}" cx="${(rnd()*600).toFixed()}" cy="${(rnd()*210).toFixed()}" r="${(rnd()*1.3+.4).toFixed(1)}" fill="#fff" opacity="${(rnd()*.6+.35).toFixed(2)}"/>`;
+if(day){const x=bx(sp.az),y=by(sp.alt);s+=`<g opacity="${oc?.55:1}"><circle cx="${x}" cy="${y}" r="80" fill="url(#gl)"/><circle cx="${x}" cy="${y}" r="24" fill="#ffd84d"/></g>`}
+else if(mp.alt>-3){const x=bx(mp.az),y=by(mp.alt);s+=`<g opacity="${oc?.6:1}"><circle cx="${x}" cy="${y}" r="52" fill="#cfe0ff" opacity=".13"/>${moonP(x,y,21,ph.f,ph.w)}</g>`}
+const cp=[[130,90,1.1],[300,58,.8],[470,104,1.3],[220,150,.9],[400,160,1]],n=k.cl==3||k.rain?5:k.cl==2?3:k.cl==1?1:0;
+const cf=day?(oc?'#d3dae3':'#fff'):(oc?'#4a5468':'#7f8db4');
+for(let i=0;i<n;i++){const[x,y,z]=cp[i];s+=`<g transform="translate(${x} ${y}) scale(${z})" fill="${cf}" opacity=".92"><g class="dr" style="animation-delay:-${i*3}s"><ellipse rx="52" ry="18"/><circle cx="-20" cy="-12" r="20"/><circle cx="14" cy="-18" r="26"/></g></g>`}
+if(k.fog)for(let i=0;i<3;i++)s+=`<rect class="dr" x="-30" y="${150+i*40}" width="660" height="22" rx="11" fill="#fff" opacity=".17"/>`;
+if(k.rain)for(let i=0;i<34;i++){const x=(rnd()*600).toFixed(),y=py().toFixed();s+=`<line class="rn" style="animation-delay:-${(rnd()*.9).toFixed(2)}s" x1="${x}" y1="${y}" x2="${x-6}" y2="${+y+18}" stroke="#a9d3ff" stroke-opacity=".65" stroke-width="1.6"/>`}
+if(k.snow)for(let i=0;i<30;i++)s+=`<circle class="sn" style="animation-delay:-${(rnd()*6).toFixed(1)}s" cx="${(rnd()*600).toFixed()}" cy="${py().toFixed()}" r="2.6" fill="#fff"/>`;
+if(k.th)s+=`<polygon class="fl" points="300,95 280,160 300,160 285,218 332,140 308,140 322,95" fill="#fff8b0"/>`;
+return s+`<path d="M0 320V248Q90 212 200 244T400 238T600 232V320Z" fill="#0d1628" opacity=".8"/><path d="M0 320V282Q120 254 260 282T600 270V320Z" fill="#070b17"/><path d="M0 320V300Q150 284 300 302T600 296V320Z" fill="#050813"/></svg>`}
+
+function skyC(sp,mp){const P=(a,h)=>{const r=110*(1-Math.max(h,-12)/90),t=a*RAD;return[160+r*Math.sin(t),160-r*Math.cos(t)].map(v=>v.toFixed(1))};
+const t0=new Date().setHours(0,0,0,0),pth=[];for(let m=0;m<=1440;m+=15){const q=sunPos(t0+m*6e4);if(q.alt>=0)pth.push(P(q.az,q.alt).join(','))}
+let s=`<svg viewBox="0 0 320 320" width="100%" style="max-width:320px" xmlns="http://www.w3.org/2000/svg" font-family="sans-serif"><circle cx="160" cy="160" r="110" fill="#0b1330" stroke="#ffffff33"/><circle cx="160" cy="160" r="73" fill="none" stroke="#ffffff14"/><circle cx="160" cy="160" r="37" fill="none" stroke="#ffffff14"/><path d="M160 50V270M50 160H270" stroke="#ffffff14"/>`;
+[['U',0],['T',90],['S',180],['B',270]].forEach(([l,a])=>s+=`<text x="${(160+138*Math.sin(a*RAD)).toFixed()}" y="${(165-138*Math.cos(a*RAD)).toFixed()}" fill="#8d9bbd" font-size="14" text-anchor="middle">${l}</text>`);
+s+=`<polyline points="${pth.join(' ')}" fill="none" stroke="#ffc94a" stroke-opacity=".6" stroke-dasharray="3 5"/>`;
+const[a,b]=P(sp.az,sp.alt),[c,d]=P(mp.az,mp.alt);
+return s+`<g opacity="${sp.alt<0?.4:1}"><circle cx="${a}" cy="${b}" r="16" fill="#ffc94a" opacity=".25"/><circle cx="${a}" cy="${b}" r="8" fill="#ffd84d"/></g><g opacity="${mp.alt<0?.4:1}"><circle cx="${c}" cy="${d}" r="7" fill="#f4efd6"/></g></svg>`}
+
+/* ===== Render ===== */
+function render(){
+if(!S.ok)return;
+const t=Date.now(),sp=sunPos(t),mp=moonPos(t),ss=rs(sunPos,-.833),ms=rs(moonPos,.133),ph=phase(t),w=S.w,el=S.el==null?'—':Math.round(S.el);
+const spd=w?Math.round(w.wind_speed_10m):'—',wd=w?w.wind_direction_10m:null,to=wd==null?null:(wd+180)%360;
+const uv=w?w.uv_index:null,u=uv||0,ci=u<3?0:u<6?1:u<8?2:u<11?3:4,uc=['#4ade80','#facc15','#fb923c','#f87171','#c084fc'][ci],un=['Rendah','Sedang','Tinggi','Sangat Tinggi','Ekstrem'][ci];
+const code=w?w.weather_code:0,day=w?w.is_day==1:sp.alt>0,k=wx(code);
+const row=(a,b)=>`<div class="r"><span>${a}</span><b>${b}</b></div>`,deg=(a)=>`${dg(a)}° ${nm(a)}`;
+const sv=scene(code,day,sp,mp,ph);if(sv!==LS){$('scene').innerHTML=sv;LS=sv}
+const place=S.place||'Lokasi Anda',coord=`${S.lat.toFixed(5)}, ${S.lng.toFixed(5)} · GPS ±${Math.round(S.acc)} m`;
+$('loc').textContent=place;$('coord').textContent=coord;
+$('temp').innerHTML=w?`${Math.round(w.temperature_2m)}<span>°C</span>`:'--';
+$('cond').textContent=w?k.t:'Memuat cuaca…';
+$('feel').textContent=w?`Terasa ${Math.round(w.apparent_temperature)}°C`:'';$('hum').textContent=w?`Lembap ${w.relative_humidity_2m}%`:'';
+$('c1').innerHTML=`<h3>Angin</h3><div class="fx"><svg viewBox="0 0 110 110" width="100"><circle cx="55" cy="55" r="50" fill="none" stroke="#ffffff28"/><text x="55" y="16" fill="#8d9bbd" font-size="10" text-anchor="middle">U</text><g transform="rotate(${to||0} 55 55)"><path d="M55 24L66 74L55 65L44 74Z" fill="#6ee7ff"/></g></svg><div><div class="v">${spd}<small>km/j</small></div><div class="s">Menuju ${to==null?'—':deg(to)}</div></div></div>${row('Datang dari',wd==null?'—':deg(wd))}`;
+$('c2').innerHTML=`<h3>Indeks UV</h3><div class="v" style="color:${uc}">${uv==null?'—':uv.toFixed(1)}</div><div class="s">${un}${day?'':' (malam hari)'}</div><div class="ub"><i style="left:${Math.min(u/12,1)*100}%"></i></div>`;
+$('c3').innerHTML=`<h3>Ketinggian</h3><div class="v">${el}<small>mdpl</small></div><div class="s">di atas permukaan laut, dari model elevasi lokasi GPS Anda</div>`;
+$('c4').innerHTML=`<h3>Matahari</h3><div class="v" style="font-size:28px">${deg(sp.az)}</div><div class="s">${sp.alt>=0?'Di atas':'Di bawah'} horizon</div>${row('Elevasi',sp.alt.toFixed(1)+'°')}${row('Terbit',hm(ss.rise))}${row('Terbenam',hm(ss.set))}`;
+$('c5').innerHTML=`<h3>Bulan</h3><div class="fx"><svg viewBox="0 0 50 50" width="52">${moonP(25,25,22,ph.f,ph.w)}</svg><div><div class="v" style="font-size:28px;margin:0">${deg(mp.az)}</div><div class="s">${ph.n} · ${Math.round(ph.f*100)}% · ${mp.alt>=0?'di atas':'di bawah'} horizon</div></div></div>${row('Elevasi',mp.alt.toFixed(1)+'°')}${row('Terbit',hm(ms.rise))}${row('Terbenam',hm(ms.set))}`;
+$('c6').innerHTML=`<div style="text-align:center">${skyC(sp,mp)}</div><div><h3>Peta langit</h3><p class="s" style="margin:8px 0 12px">Titik tengah = tepat di atas kepala, lingkar luar = horizon. U/T/S/B = arah mata angin. Garis putus-putus = lintasan matahari hari ini.</p>${row('Matahari',`${deg(sp.az)} · ${sp.alt.toFixed(0)}°`)}${row('Bulan',`${deg(mp.az)} · ${mp.alt.toFixed(0)}°`)}</div>`;
+$('ft').textContent=`Diperbarui ${hm(t)} · Data cuaca: Open-Meteo · Posisi matahari & bulan dihitung di perangkat`;
+D={place,coord,temp:w?Math.round(w.temperature_2m):'--',cond:w?k.t:'—',feel:w?`Terasa ${Math.round(w.apparent_temperature)}°C · Lembap ${w.relative_humidity_2m}%`:'',sa:[code,day,sp,mp,ph],t,
+cards:[['ANGIN',`${spd} km/j`,[`Menuju ${to==null?'—':deg(to)}`,`Dari ${wd==null?'—':deg(wd)}`]],['INDEKS UV',uv==null?'—':uv.toFixed(1),[un]],
+['MATAHARI',deg(sp.az),[`Elevasi ${sp.alt.toFixed(1)}°`,`Terbit ${hm(ss.rise)} · Terbenam ${hm(ss.set)}`]],
+['BULAN',deg(mp.az),[`${ph.n} · Elevasi ${mp.alt.toFixed(1)}°`,`Terbit ${hm(ms.rise)} · Terbenam ${hm(ms.set)}`]],
+['KETINGGIAN',`${el} mdpl`,['di atas permukaan laut']],['KELEMBAPAN',w?w.relative_humidity_2m+'%':'—',[w?`Terasa ${Math.round(w.apparent_temperature)}°C`:'']]]}}
+
+/* ===== Data ===== */
+async function load(){try{const r=await(await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${S.lat}&longitude=${S.lng}&current=temperature_2m,apparent_temperature,relative_humidity_2m,weather_code,wind_speed_10m,wind_direction_10m,uv_index,is_day&wind_speed_unit=kmh&timezone=auto`)).json();S.w=r.current;S.el=r.elevation;render()}catch(e){toast('Gagal memuat cuaca. Mencoba lagi…');setTimeout(load,15000)}}
+async function geo(){try{const r=await(await fetch(`https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=${S.lat}&longitude=${S.lng}&localityLanguage=id`)).json();S.place=[r.locality||r.city,r.principalSubdivision].filter(Boolean).join(', ')||r.countryName||'';render()}catch(e){}}
+function toast(m){const e=$('toast');e.textContent=m;e.style.opacity=1;clearTimeout(e._t);e._t=setTimeout(()=>e.style.opacity=0,3000)}
+
+/* ===== Gerbang GPS ===== */
+const gm=m=>$('gm').textContent=m;
+function lock(on){$('gate').style.display=on?'flex':'none';$('app').style.display=on?'none':'block'}
+function start(){
+if(!navigator.geolocation||!window.isSecureContext)return gm('Browser menolak GPS. Buka halaman ini dari file langsung atau lewat HTTPS, bukan http biasa.');
+if(wid!=null)navigator.geolocation.clearWatch(wid);
+gm('Meminta izin lokasi… tekan “Izinkan” pada peringatan browser.');
+wid=navigator.geolocation.watchPosition(p=>{const c=p.coords,old=S.p;
+S.lat=c.latitude;S.lng=c.longitude;S.acc=c.accuracy;
+$('ga').textContent=`Akurasi saat ini: ±${Math.round(c.accuracy)} m (dibutuhkan ≤ 15 m)`;$('gbar').style.width=Math.min(100,1500/c.accuracy)+'%';
+if(c.accuracy<=15){S.ok=true;lock(false);
+if(!old||Math.hypot((old[0]-S.lat)*111e3,(old[1]-S.lng)*111e3*Math.cos(S.lat*RAD))>100){S.p=[S.lat,S.lng];S.w=null;load();geo()}
+render()}
+else{S.ok=false;lock(true);gm('Sinyal GPS belum cukup akurat. Pindah ke area terbuka dan tunggu sebentar…')}},
+e=>{S.ok=false;lock(true);gm(e.code==1?'Izin lokasi ditolak. Nyalakan GPS, izinkan akses lokasi untuk situs ini di pengaturan browser, lalu tekan Coba lagi.':e.code==2?'Lokasi tidak tersedia. Nyalakan Layanan Lokasi di perangkat Anda.':'Waktu habis menunggu GPS. Pastikan GPS menyala dan Anda berada di tempat terbuka.')},
+{enableHighAccuracy:true,maximumAge:0,timeout:30000})}
+$('retry').onclick=start;start();
+setInterval(render,3e4);setInterval(()=>S.ok&&load(),6e5);
+
+/* ===== Bagikan JPG ===== */
+$('shr').onclick=async()=>{
+if(!D)return;toast('Membuat gambar…');
+const W=1080,H=1470,cv=document.createElement('canvas');cv.width=W;cv.height=H;const g=cv.getContext('2d');
+g.fillStyle='#070b17';g.fillRect(0,0,W,H);
+const im=await new Promise(r=>{const i=new Image();i.onload=()=>r(i);i.onerror=()=>r(0);i.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(scene(...D.sa,true))});
+if(im)g.drawImage(im,0,0,W,576);
+const gr=g.createLinearGradient(0,0,0,576);gr.addColorStop(0,'#0008');gr.addColorStop(.5,'#0000');gr.addColorStop(1,'#0007');g.fillStyle=gr;g.fillRect(0,0,W,576);
+const T=(s,x,y,z,col='#eef2ff',wt=600,al='left')=>{g.font=`${wt} ${z}px "Segoe UI",system-ui,sans-serif`;g.fillStyle=col;g.textAlign=al;g.fillText(s,x,y)};
+T(D.place,50,82,46,'#fff',700);T(D.coord,50,122,25,'#d5def5',400);
+T(D.temp+'°C',44,420,170,'#fff',300);T(D.cond,52,490,44,'#fff',600);T(D.feel,52,534,27,'#d5def5',400);
+D.cards.forEach(([a,b,l],i)=>{const x=40+(i%2)*508,y=610+Math.floor(i/2)*274;
+g.beginPath();g.roundRect(x,y,492,250,32);g.fillStyle='#ffffff12';g.fill();g.strokeStyle='#ffffff1c';g.lineWidth=2;g.stroke();
+T(a,x+32,y+50,22,'#8d9bbd',600);T(b,x+32,y+114,b.length>11?42:54,'#fff',700);l.forEach((s,j)=>T(s,x+32,y+162+j*38,25,'#b7c3dd',400))});
+T('Langit Kita · '+new Date(D.t).toLocaleString('id-ID',{dateStyle:'long',timeStyle:'short'}),W/2,1446,24,'#8d9bbd',400,'center');
+cv.toBlob(async b=>{const f=new File([b],'cuaca-'+D.t+'.jpg',{type:'image/jpeg'});
+if(navigator.canShare&&navigator.canShare({files:[f]})){try{await navigator.share({files:[f],title:'Cuaca '+D.place});return}catch(e){if(e.name=='AbortError')return}}
+const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=f.name;a.click();toast('Gambar JPG tersimpan')},'image/jpeg',.93)};
+</script></body></html>
